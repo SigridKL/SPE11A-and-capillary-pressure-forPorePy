@@ -1,17 +1,11 @@
 """*********Simulering av Single-phase flow for  SPE11 caseA.**********
+Denne fila er run-scriptet til en forenkla enfaseflyt-simlulering av SPE11A.
+Fila bruker geometri, data og materialer fra andre f.iler tilgjengelige i samme folder.
+Klassen mix definerer modellen og arver fra PorePy's klasse SinglePhaseFlow. Klasen mix er i seg selv også arvbar slik at den enkelt kan
+benyttes ved simulering av tofase-flyt, eller til en tracer-simulering.
 
 
-Jeg har gjort følgende:
-
-- Dokumentet SPF_SPE11A.py er restrukturert s.a geometri, data, materialer, run osv. har sine egne filer:
-
-- Klassen mix er gjort arvbar slik at det ikke er noen dobbelarv.
-Klassen SPE11Singlephaseflow(singlephaseflow) som mix tidligere arva fra er fjerna, slik at kun klassen mix
-(den vi bruker i modellen nå) arver fra Singlephaseflow. Dermed er det mulig å arve fra mix når man skal sette på tracer også ved å arve fra
-tracerflowmodel istedenfor singlephaseflow i fila SPE11A_tracer_run.py.
-
-
-######## FILBESKRIVELSER ######################
+######## BESKRIVELSER AV ANDRE FILER BRUKT I DETTE RUN-SCRIPTET ######################
 - SPE11A_data.py:
 Materialparametre og brønner.
 
@@ -38,17 +32,11 @@ Væske (water) og TimeManager er lagt til i params.
 - SPE11A_tracer_run.py:
 Tracer er lagt til og plotter tracer etter 1t. Lurt å avbryte plotting etter første plott,
 det andre tar superlang tid å få opp. evt juster tidspunkt for plotting.
-#######################################################
 
 
 - self.well_cells er lagra i prepare_simulation() da de trengs i både component_source(tracer) og
 fluid_source, i.e. frigjort brønnindeksene fra fluidsource slik at klassene kan brukes i andre modeller også, ikke bare i SPF.
 Dette er testa i Paraview og fungerer som det skal med forventa fordeling av trykk, porosity blir med og perm blir med.
-
-
-TODO:               Hva er disse to forno?:
-                    - data_to_export. sjekk om skal med, isåfall fikse.
-                    - self.exporter i add_constant_spe11_data(), denne må med.
                     
 """
 
@@ -90,13 +78,13 @@ class mix(
         self.set_geometry()
         sd = self.mdg.subdomains()[
             0
-        ]  # nb må lage cellene før super.prepare simulation.
+        ]  # Må lage cellene før super.prepare simulation.
         wellsize = case_A["WELL_SIZE"]
 
         self.well_cells = []
 
         for pos in [case_A["WELL_1_POS"], case_A["WELL_2_POS"]]:
-            # "finner koordinatene til nedre venstre hjørne frst, deretter øvre høyre hjørne. brønnene er små kvadrater med sidelende 0.02m"
+            # "finner koordinatene til nedre venstre hjørne først, deretter øvre høyre hjørne. brønnene er små kvadrater med sidelende 0.02m"
             corners = np.array(
                 [
                     [pos[0] - wellsize / 2, pos[1] - wellsize / 2],
@@ -127,7 +115,7 @@ class mix(
             data.append((sd, "permeability", perm_np))  # TODO: er dette ok?
         self.exporter.add_constant_data(data)
 
-        # TODO: Denne er gjort litt annerledes enn peter sin add_constant_spe11_data(), men er det ok?
+        # Denne er gjort litt annerledes enn peter sin add_constant_spe11_data()
 
 
 # Lage en væske (vann) som skal legges til i params:
