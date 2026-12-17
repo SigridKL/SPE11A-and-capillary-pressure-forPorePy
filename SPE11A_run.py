@@ -14,7 +14,7 @@ Permeabilitet og porøsitet for hver facie lastes inn og er visualisert i paravi
 
 - SPE11A_source.py:
 Source term legges til i class ModifiedSource.
-Funksjonen well_cell_id defineres også her (laget av Peter).
+Funksjonen well_cell_id defineres også her (laget av veileder Peter).
 
 - SPE11A_geometry.py:
 Geometrien settes (create_mdg og set_domain er her)
@@ -45,14 +45,10 @@ import porepy as pp
 from porepy.viz.exporter import DataInput
 from porepy.models.fluid_mass_balance import SinglePhaseFlow
 from porepy.viz.data_saving_model_mixin import IterationExporting
-
-# Etter restructure:
 from SPE11A_geometry import Modifiedgeometry, InactiveCellsMixin, GEO_FILE_CASE_A
 from SPE11A_materials import porositymixin, permeabilitymixin
 from SPE11A_source import Modifiedsource
 from SPE11A_boundaryconditions import ModifiedBC
-
-# Etter fikling med brønnindekser, måtte ha med disse og:
 from SPE11A_caseAdata import case_A
 import numpy as np
 from SPE11A_source import well_cell_id
@@ -62,6 +58,7 @@ logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.DEBUG)
 
 
+# Oppretter modellen
 class mix(
     IterationExporting,
     Modifiedgeometry,
@@ -78,13 +75,13 @@ class mix(
         self.set_geometry()
         sd = self.mdg.subdomains()[
             0
-        ]  # Må lage cellene før super.prepare simulation.
+        ]  # Nødvendig å lage cellene før super.prepare simulation.
         wellsize = case_A["WELL_SIZE"]
 
         self.well_cells = []
 
         for pos in [case_A["WELL_1_POS"], case_A["WELL_2_POS"]]:
-            # "finner koordinatene til nedre venstre hjørne først, deretter øvre høyre hjørne. brønnene er små kvadrater med sidelende 0.02m"
+            # "finner koordinatene til nedre venstre hjørne først, deretter øvre høyre hjørne. brønnene er små kvadrater med sidelengde 0.02m"
             corners = np.array(
                 [
                     [pos[0] - wellsize / 2, pos[1] - wellsize / 2],
@@ -112,10 +109,10 @@ class mix(
         for sd in self.mdg.subdomains():
             perm_ad = self.permeability([sd])
             perm_np = perm_ad.value(self.equation_system)
-            data.append((sd, "permeability", perm_np))  # TODO: er dette ok?
+            data.append((sd, "permeability", perm_np)) 
         self.exporter.add_constant_data(data)
 
-        # Denne er gjort litt annerledes enn peter sin add_constant_spe11_data()
+        # Denne er gjort litt annerledes enn peter (veileder) sin add_constant_spe11_data()
 
 
 # Lage en væske (vann) som skal legges til i params:
@@ -124,10 +121,10 @@ water = pp.FluidComponent(
 )  # objekt som kan brukes av self.fluid i porepy sin SPF.
 material_constants = {
     "fluid": water
-}  # her kunne man ha lagt til solid også, men det har jo ikke vi
+}  # her kunne man ha lagt til solid også, men det har vi ikke i SPE11
 
 
-# Lage en time manager som legges til i params:
+# Time manager som legges til i params:
 time_manager = pp.TimeManager(
     schedule=[0, 5 * pp.DAY],
     dt_init=1 / 24 * pp.DAY,
@@ -141,7 +138,7 @@ time_manager = pp.TimeManager(
 # -> tidssteg tilpasses automatisk slik at den ikkelineære løseren funker (måtte gjøre dette).
 
 
-# Sette parametre:
+# Justerbare parametre:
 params = {
     "progressbars": False,
     "grid_file_name": str(GEO_FILE_CASE_A),
@@ -151,10 +148,9 @@ params = {
     "material_constants": material_constants,
     "time_manager": time_manager,
     "Injection_rate_kg": 1.0,
-}  # husk at vi har endret disse
+} 
 
 
 # Kjøre selve modellen:
 model = mix(params)
-# print(model._is_nonlinear_problem())
 pp.run_time_dependent_model(model, params)
